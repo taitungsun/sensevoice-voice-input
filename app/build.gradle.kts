@@ -16,8 +16,8 @@ android {
         minSdk = 26
         // targetSdk 28 —— 與 dsh-android 保持一致（側載發布策略）
         targetSdk = 28
-        versionCode = 17
-        versionName = "0.5.2-tw.5"
+        versionCode = 19
+        versionName = "0.5.2-tw.7"
 
         ndk {
             abiFilters += listOf(targetAbi)

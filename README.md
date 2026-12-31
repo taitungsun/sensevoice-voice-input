@@ -11,7 +11,7 @@ The app becomes Android's system voice input, so you can dictate with the voice 
 - Traditional Chinese output
 - Spoken punctuation: say "comma", "period", "question mark", "new line" and so on
 - No automatic full stop at the end of a sentence; say "period" when you want one
-- The model stays loaded, so text appears soon after you stop speaking
+- Text appears soon after you stop speaking; after 10 minutes without use the model is freed from memory, and the next first sentence takes a few seconds longer
 - Switch between Chinese and English without reloading; English comes out in normal case, not all capitals
 - A short buzz when recording starts, so you know when to speak
 - Large text, full keypad navigation, TalkBack support
@@ -47,8 +47,7 @@ No ads, no tracking; the app collects and sends nothing. The one-time model down
 | ------------------ | ----------------------------------------------------------------- |
 | Microphone         | Voice input                                                       |
 | Network            | Downloading the model only; you can turn it off afterwards        |
-| Run at startup     | Loading the model after boot, so the first sentence needs no wait |
-| Foreground service | Keeping the model in memory                                       |
+| Foreground service | Keeping the model in memory between sentences (10 minutes)        |
 | Notifications      | Android requires a notification for a foreground service          |
 | Vibration          | The short buzz when recording starts                              |
 
@@ -92,7 +91,7 @@ Android 離線語音輸入。中文、英文都能說，中文輸出繁體字。
 - 輸出繁體中文
 - 口述標點：說「逗號」「句號」「問號」「驚嘆號」「冒號」「分號」「頓號」「刪節號」「換行」會轉成標點符號
 - 句尾不自動加句號，需要時說「句號」即可
-- 模型常駐記憶體，說完很快就出字
+- 連續使用時很快出字；閒置 10 分鐘後自動釋放記憶體，下次的第一句會慢幾秒
 - 中文、英文切換不必重新載入；英文輸出一般大小寫，不是全部大寫
 - 開始錄音時短震動，提示可以說話
 - 字體大、可完全用按鍵操作、支援 TalkBack
@@ -128,8 +127,7 @@ adb shell pm disable-user --user 0 org.woheller69.whisper
 | -------- | -------------------------------------- |
 | 麥克風   | 語音輸入                               |
 | 網路     | 只用於下載模型，下載後可關閉           |
-| 開機啟動 | 開機後自動載入模型，第一次說話不必等待 |
-| 前景服務 | 讓模型常駐記憶體                       |
+| 前景服務 | 使用後讓模型留在記憶體 10 分鐘         |
 | 通知     | 前景服務依規定須顯示通知               |
 | 震動     | 開始錄音時的短震動                     |
 

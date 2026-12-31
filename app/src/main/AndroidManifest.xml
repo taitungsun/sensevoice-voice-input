@@ -23,8 +23,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- F21: start the model keeper after boot -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- F21: buzz when recording starts -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <application
@@ -57,19 +55,10 @@
             android:exported="true"
             android:label="@string/settings_title" />
 
-        <!-- F21: keeps the model loaded (see KeeperService.kt) -->
+        <!-- keeps the model loaded between sentences (see KeeperService.kt) -->
         <service
             android:name=".KeeperService"
             android:exported="false" />
-
-        <receiver
-            android:name=".BootReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
 
         <!-- 系統辨識服務。宣告要點見檔案頂部註解（對齊 Sayboard）。 -->
         <service

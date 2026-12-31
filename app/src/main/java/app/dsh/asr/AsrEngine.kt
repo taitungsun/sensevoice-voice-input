@@ -82,6 +82,12 @@ object EngineHolder {
         return r
     }
 
+    /** Loads the recognizer if needed and holds the lock, so clear() cannot free it during a decode. */
+    @Synchronized
+    fun <T> use(ctx: Context, model: AsrModel, lang: String, block: (OfflineRecognizer) -> T): T =
+        block(offline(ctx, model, lang))
+
+    /** Waits for a decode in progress: do not call it on the main thread. */
     @Synchronized
     fun clear() = clearLocked()
 
@@ -208,7 +214,6 @@ class CaptureSession(
     private fun runOffline(recorder: AudioRecord) {
         // F21: record first; the recognizer is only needed for the final decode,
         // so a model still loading does not block listening.
-        val recognizer by lazy { EngineHolder.offline(ctx, model, langCode) }
         val buf = FloatBuffer()
         val chunk = ShortArray(CHUNK_SHORTS)
         var noiseFloor = 0.004f
@@ -264,7 +269,7 @@ class CaptureSession(
         val padded = FloatArray(all.size + SAMPLE_RATE / 3)      // 尾部補 300ms 靜音，幫模型收尾
         System.arraycopy(all, 0, padded, 0, all.size)
         val text = if (padded.size > SAMPLE_RATE / 2) runCatching {
-            decodeOffline(recognizer, padded)
+            EngineHolder.use(ctx, model, langCode) { decodeOffline(it, padded) }
         }.onFailure { Log.e(TAG, "final decode failed", it) }.getOrDefault("")
         else ""
         Log.i(TAG, "final text ($reason): $text")

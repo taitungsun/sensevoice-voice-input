@@ -4,35 +4,52 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 
 /**
- * F21: keeps the offline model loaded in this process.
+ * Keeps the offline model loaded between sentences, and frees it after [IDLE_MS] without use.
  *
  * Loading SenseVoice takes ~9 s on the F21 (MT6761), and TT9 unbinds the
  * RecognitionService after every utterance, so without this every sentence
  * paid the full load. This foreground service keeps the process alive and the
- * recognizer in EngineHolder warm; it uses no CPU while idle.
+ * recognizer in EngineHolder warm. The model takes about 300 MB, so it is not loaded
+ * at boot and does not stay: the next use loads it again while the user speaks.
  */
 class KeeperService : Service() {
+
+    private val main = Handler(Looper.getMainLooper())
+    private val idle = Runnable { stopSelf() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIF_ID, notification())
         warm(applicationContext)
-        return START_STICKY
+        main.removeCallbacks(idle)
+        main.postDelayed(idle, IDLE_MS)
+        return START_NOT_STICKY   // not again on its own after the system ended it
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacks(idle)
+        Thread({
+            EngineHolder.clear()
+            Memory.giveBack()
+            Log.i(TAG, "model freed")
+        }, "asr-free").start()
+        super.onDestroy()
     }
 
     private fun notification(): Notification {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "語音模型常駐", NotificationManager.IMPORTANCE_MIN).apply {
+                NotificationChannel(CHANNEL, "語音模型已載入", NotificationManager.IMPORTANCE_MIN).apply {
                     setShowBadge(false)
                     setSound(null, null)
                     enableVibration(false)
@@ -50,6 +67,7 @@ class KeeperService : Service() {
         private const val TAG = "KeeperService"
         private const val CHANNEL = "dsh_asr_keeper"
         private const val NOTIF_ID = 1003
+        private const val IDLE_MS = 10 * 60_000L
 
         @Volatile private var warming = false
 
@@ -76,17 +94,6 @@ class KeeperService : Service() {
                     warming = false
                 }
             }, "asr-warm").start()
-        }
-    }
-}
-
-/** Starts the keeper after boot and after an app update. */
-class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
-            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
-        ) {
-            KeeperService.start(context.applicationContext)
         }
     }
 }

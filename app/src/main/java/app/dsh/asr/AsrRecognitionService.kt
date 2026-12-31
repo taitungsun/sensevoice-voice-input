@@ -31,13 +31,13 @@ class AsrRecognitionService : RecognitionService() {
     override fun onCreate() {
         super.onCreate()
         ensureChannel()
-        // F21: load the s2tw dictionaries in the background so the first result is not delayed.
-        // and make sure the keeper holds the model loaded (it may have been stopped).
+        // Load the model and the s2tw dictionaries while the user is still speaking.
         KeeperService.start(applicationContext)
         Log.i(TAG, "service created")
     }
 
     override fun onStartListening(recognizerIntent: Intent, listener: Callback) {
+        KeeperService.start(applicationContext)   // a caller may stay bound: count the idle time from here
         val prefs = Prefs(this)
         val params = parseParams(recognizerIntent, prefs)
         val store = ModelStore(this)
@@ -107,7 +107,7 @@ class AsrRecognitionService : RecognitionService() {
 
     override fun onDestroy() {
         synchronized(lock) { session?.cancel(); session = null }
-        // F21: keep the recognizer loaded for the next utterance (KeeperService holds the process).
+        // F21: keep the recognizer loaded for the next utterance (KeeperService frees it when idle).
         stopListeningNotification()
         super.onDestroy()
         Log.i(TAG, "service destroyed")
